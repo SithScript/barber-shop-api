@@ -28,8 +28,10 @@ async function api(p, m = 'GET', b) {
         throw new Error(j.error || j.message || 'Erro ' + r.status);
     return j;
 }
-function toast(m, e) { const d = document.createElement('div'); d.textContent = m; if (e)
-    d.className = 'e'; $('#toast').append(d); setTimeout(() => d.remove(), 3500); }
+function toast(m, e) {
+    const d = document.createElement('div'); d.textContent = m; if (e)
+        d.className = 'e'; $('#toast').append(d); setTimeout(() => d.remove(), 3500);
+}
 async function load() {
     try {
         const [c, s, a] = await Promise.all(['/categories', '/services', '/appointments'].map(p => api(p)));
@@ -54,25 +56,29 @@ function openForm(title, fields, save, v = {}) {
             : `<input name="${f.k}" type="${f.t || 'text'}" value="${esc(v[f.k])}" ${f.r ? 'required' : ''} ${f.x || ''}>`}</label>`).join('')}
     <div class="row"><button type="button" onclick="closeDlg()">Cancelar</button><button class="pri">Salvar</button></div></form>`;
     const fm = $('#dlg form');
-    fm.onsubmit = async (e) => { e.preventDefault(); try {
-        await save(Object.fromEntries(new FormData(fm)));
-        closeDlg();
-        await load();
-    }
-    catch (x) {
-        toast(x.message, 1);
-    } };
+    fm.onsubmit = async (e) => {
+        e.preventDefault(); try {
+            await save(Object.fromEntries(new FormData(fm)));
+            closeDlg();
+            await load();
+        }
+            catch (x) {
+                toast(x.message, 1);
+            }
+    };
     $('#dlg').showModal();
 }
-async function del(path, msg) { if (!confirm(msg))
-    return; try {
-    await api(path, 'DELETE');
-    toast('Removido');
-    load();
+async function del(path, msg) {
+    if (!confirm(msg))
+        return; try {
+            await api(path, 'DELETE');
+            toast('Removido');
+            load();
+        }
+    catch (e) {
+        toast(e.message, 1);
+    }
 }
-catch (e) {
-    toast(e.message, 1);
-} }
 let tm;
 const debounce = (f) => { clearTimeout(tm); tm = setTimeout(f, 300); };
 let D = { p: 'hoje', st: '' };
@@ -94,13 +100,15 @@ function dashboard() {
   <div class="box stat" style="border-top-color:var(--acc)"><div class="mut">Faturamento</div><div class="num">${brl(rev)}</div><div class="mut">${brl(dsc)} em descontos</div></div></div>
   <div class="board">${ST.filter(s => !D.st || D.st === s).map(s => { const l = as.filter(a => a.status === s); return `<section class="col"><h3><span class="badge ${s}">${LB[s]}</span></h3>${l.map(card).join('') || '<p class="mut">Nada por aqui.</p>'}</section>`; }).join('')}</div>`;
 }
-async function setSt(id, status) { try {
-    await api(`/appointments/${id}/status`, 'PATCH', { status });
-    load();
+async function setSt(id, status) {
+    try {
+        await api(`/appointments/${id}/status`, 'PATCH', { status });
+        load();
+    }
+    catch (e) {
+        toast(e.message, 1);
+    }
 }
-catch (e) {
-    toast(e.message, 1);
-} }
 function wa(id) {
     const a = S.apps.find(x => x.id === id), s = svc(a.service_id);
     let t = (a.client_phone || '').replace(/\D/g, '');
@@ -135,13 +143,15 @@ function svRows() {
   <td><span class="badge ${s.is_active ? 'finalizado' : 'cancelado'}">${s.is_active ? 'ativo' : 'inativo'}</span></td>
   <td class="act"><button class="sm" onclick="formSvc('${s.id}')">Editar</button><button class="sm dng" onclick="del('/services/${s.id}','Excluir este serviço?')">Excluir</button></td></tr>`).join('') || '<tr><td colspan="6" class="mut">Nenhum serviço encontrado.</td></tr>';
 }
-async function svFind() { try {
-    SV.list = SV.q ? list(await api('/services/search/' + enc(SV.q))) : SV.cat ? list(await api('/services/category/' + SV.cat)) : null;
-    $('#tb').innerHTML = svRows();
+async function svFind() {
+    try {
+        SV.list = SV.q ? list(await api('/services/search/' + enc(SV.q))) : SV.cat ? list(await api('/services/category/' + SV.cat)) : null;
+        $('#tb').innerHTML = svRows();
+    }
+    catch (e) {
+        toast(e.message, 1);
+    }
 }
-catch (e) {
-    toast(e.message, 1);
-} }
 function services() {
     return `<h2>Serviços</h2><div class="bar"><input placeholder="Buscar serviço" value="${esc(SV.q)}" oninput="SV.q=this.value;debounce(svFind)">
   <select onchange="SV.cat=this.value;svFind()"><option value="">Todas as categorias</option>${S.cats.map(c => `<option value="${c.id}" ${SV.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select><span class="sp"></span><button class="pri" onclick="formSvc()">Novo serviço</button></div>
@@ -162,13 +172,15 @@ function ctRows() {
     return (CT.list || S.cats).map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.description)}</td><td>${S.svcs.filter(s => s.category_id === c.id).length}</td>
   <td class="act"><button class="sm" onclick="formCat('${c.id}')">Editar</button><button class="sm dng" onclick="del('/categories/${c.id}','Excluir a categoria e todos os serviços dela?')">Excluir</button></td></tr>`).join('') || '<tr><td colspan="4" class="mut">Nenhuma categoria encontrada.</td></tr>';
 }
-async function ctFind() { try {
-    CT.list = CT.q ? list(await api('/categories/search/' + enc(CT.q))) : null;
-    $('#tb').innerHTML = ctRows();
+async function ctFind() {
+    try {
+        CT.list = CT.q ? list(await api('/categories/search/' + enc(CT.q))) : null;
+        $('#tb').innerHTML = ctRows();
+    }
+    catch (e) {
+        toast(e.message, 1);
+    }
 }
-catch (e) {
-    toast(e.message, 1);
-} }
 function categories() {
     return `<h2>Categorias</h2><div class="bar"><input placeholder="Buscar categoria" value="${esc(CT.q)}" oninput="CT.q=this.value;debounce(ctFind)"><span class="sp"></span><button class="pri" onclick="formCat()">Nova categoria</button></div>
   <div class="tw"><table><thead><tr><th>Nome</th><th>Descrição</th><th>Serviços</th><th></th></tr></thead><tbody id="tb">${ctRows()}</tbody></table></div>`;
